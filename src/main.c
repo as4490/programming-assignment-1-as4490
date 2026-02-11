@@ -10,6 +10,11 @@
 
 #include "pa1.h"
 
+/* ANSI color codes used for printing out colored text to the Linux terminal */
+#define ANSI_COLOR_RED     "\x1b[31m"
+#define ANSI_COLOR_GREEN   "\x1b[32m"
+#define ANSI_COLOR_RESET   "\x1b[0m"
+
 /*
  * This program simulates N-bit arithmetic operations (0 < N <= 64) with operands 
  * provided as ASCII strings.
@@ -23,24 +28,29 @@
  * Step 1: parse_operand()
  *     - parse each operand into a raw bit representation stored as a uint64_t.
  *     - if the string is invalid, return 0 and an error.
- *     - if the string contains too many bits (e.g., 8 bits for a 5-bit bit_width), ignore the extra bits.
- *     - if the string is too short, pad the left with 0s.
+ *     - if the string contains too many bits (e.g., 8 bits for a 5-bit bit_width), keep only the least significant bit_width bits (ignore the MSBs).
+ *     - if the string is too short, pad the most significant bits with 0s.
  * 
  * Step 2: perform_operation()
- *     - perform the requested operation on the two operands.
- *     - if the result causes an overflow, clamp the result to the maximum/minimum representable value.
+ *     - perform an ADD or SUB operation on the two operands using two's complement bit_width arithmetic
+ *     - if the result causes an overflow, clamp the result to the maximum/minimum representable two's complement value.
  *     
  * Examples:
- *    -  bit_width=5
- *        - operand_0: "0x10" -> Parsed: (uint64_t)0x0000_0000_0000_0010
- *        - operand_1: "0xff" -> Parsed: (uint64_t)0x0000_0000_0000_001f
- *        - result: (uint64_t)0x0000_0000_0000_001f
+ *    -  bit_width=5, ADD
+ *        - operand_0: "0x10" -> Parsed: (uint64_t)0x0000_0000_0000_0010 // decimal 2
+ *        - operand_1: "0xff" -> Parsed: (uint64_t)0x0000_0000_0000_001f // decimal -1
+ *        - result: (uint64_t)0x0000_0000_0000_0001 // decimal 1
+ *    -  bit_width=32, ADD
+ *        - operand_0: "0x10" -> Parsed: (uint64_t)0x0000_0000_0000_0010 // decimal 2
+ *        - operand_1: "0xff" -> Parsed: (uint64_t)0x0000_0000_0000_00ff // decimal 255
+ *        - result: (uint64_t)0x0000_0000_0000_0101 // decimal 257
  *
- * Operands are provided in one of four possible bases: 
- *     - binary (e.g., 0b1101)
- *     - quaternary (e.g., 0q12)
- *     - octal (e.g., 0o37)
- *     - hexadecimal (e.g., 0x1a)
+ * Operands are to be given in base 2, 4, 8, or 16, prefixed by "0[bqoxBQOX]" followed by digits valid for the given base.
+ *     - binary (e.g., 0b1101, 0B1101)
+ *     - quaternary (e.g., 0q12, 0Q12)
+ *     - octal (e.g., 0o37, 0O37)
+ *     - hexadecimal (e.g., 0x1a, 0X1A)
+ * Any operand not in this format is considered malformed.
  */
 
 /* Possible error cases for parse_operand() */
@@ -69,59 +79,34 @@ struct pa1_test_case
 
 struct pa1_test_case test_cases[] = 
 {
-    // 1-bit ADD tests
+    // ADD tests
     {1,  OP_ADD, "0b1", "0B0", 0x1, 0x0, 0x1, ERROR_NONE}, // (-1) + 0 = -1
-    {1,  OP_ADD, "0q1", "0Q0", 0x1, 0x0, 0x1, ERROR_NONE}, // (-1) + 0 = -1
-    {1,  OP_ADD, "0o1", "0O0", 0x1, 0x0, 0x1, ERROR_NONE}, // (-1) + 0 = -1
-    {1,  OP_ADD, "0x1", "0X0", 0x1, 0x0, 0x1, ERROR_NONE}, // (-1) + 0 = -1
-    
-    // 64-bit ADD tests
     {64, OP_ADD, "0b1111111111111111111111111111111111111111111111111111111111111111", "0x1", 0xffffffffffffffff, 0x1, 0x0, ERROR_NONE}, // (-1) + 1 = 0
-    {64, OP_ADD, "0q33333333333333333333333333333333",                                 "0x1", 0xffffffffffffffff, 0x1, 0x0, ERROR_NONE}, // (-1) + 1 = 0
-    {64, OP_ADD, "0o1777777777777777777777",                                           "0x1", 0xffffffffffffffff, 0x1, 0x0, ERROR_NONE}, // (-1) + 1 = 0
-    {64, OP_ADD, "0xffffffffffffffff",                                                 "0x1", 0xffffffffffffffff, 0x1, 0x0, ERROR_NONE}, // (-1) + 1 = 0
+    /* TODO: check other bit widths and supported operand formats... */
 
-    // 64-bit SUB tests
-    {64, OP_SUB, "0xffffffffffffffff", "0xffffffffffffffff", 0xffffffffffffffff, 0xffffffffffffffff, 0x0,                ERROR_NONE}, // (-1) - (-1) = 0
-    {64, OP_SUB, "0xffffffffffffffff", "0x1",                0xffffffffffffffff, 0x1,                0xfffffffffffffffe, ERROR_NONE}, // (-1) - 1 = -2
-    {64, OP_SUB, "0x0",                "0x1",                0x0,                0x1,                0xffffffffffffffff, ERROR_NONE}, // 0 - 1 = -1
+    // SUB tests
+    {64, OP_SUB, "0xffffffffffffffff", "0xffffffffffffffff", 0xffffffffffffffff, 0xffffffffffffffff, 0x0, ERROR_NONE}, // (-1) - (-1) = 0
+    /* TODO: check other SUB cases... */
 
-    // random tests
-    {4,  OP_ADD, "0b0111",     "0x1",        0b0111     , 0x1,        0x7,        ERROR_NONE}, // 7 + 1 = -8
-    {4,  OP_ADD, "0o10",       "0x1",        010        , 0x1,        0x9,        ERROR_NONE}, // −8 + 1 = -7
-    {5,  OP_ADD, "0x0F",       "0b00001",    0x0F       , 0b00001,    0xf,        ERROR_NONE}, // 15 + 1 = 15
-    {8,  OP_ADD, "0xFF",       "0b00000001", 0xFF       , 0b00000001, 0x00,       ERROR_NONE}, // −1 + 1 = 0
-    {8,  OP_SUB, "0b00000000", "0x80",       0b00000000 , 0x80,       0x80,       ERROR_NONE}, // 0 − (−128) = -128
-    {8,  OP_ADD, "0o377",      "0xFF",       0377       , 0xFF,       0xFE,       ERROR_NONE}, // −1 + (−1) = -2
-    {12, OP_ADD, "0x7FF",      "0b0",        0x7FF      , 0b0,        0x7FF,      ERROR_NONE}, // 2047 + 0 = (2047)
-    {16, OP_ADD, "0x7FFF",     "0x7FFF",     0x7FFF     , 0x7FFF,     0x7FFF,     ERROR_NONE}, // 32767 + 32767 = 32767
-    {16, OP_SUB, "0x8000",     "0x0001",     0x8000     , 0x0001,     0x8000,     ERROR_NONE}, // −32768 − 1 = (32767)
-    {32, OP_ADD, "0x7FFFFFFF", "0xFFFFFFFF", 0x7FFFFFFF , 0xFFFFFFFF, 0x7FFFFFFE, ERROR_NONE}, // MAX + (−1) = MAX - 1
-    {32, OP_SUB, "0x80000000", "0b1",        0x80000000 , 0b1,        0x80000000, ERROR_NONE}, // MIN + (−1) = MIN
-
-    // bit string too long 
-    {4,  OP_ADD, "0b01001010",    "0b1111111111111111111111111111111111111111111111111111111111111111", 0xa,  0xf,  0x9,  ERROR_NONE},  // −6 + (-1) = -7
-    {5,  OP_ADD, "0q31231232131", "0q33333333333333333333333333333333",                                 0x1d, 0x1f, 0x1c,  ERROR_NONE}, // -3 + (-1) = -4
-    {6,  OP_ADD, "0o6135674",     "0o1777777777777777777777",                                           0x3c, 0x3f, 0x3b, ERROR_NONE}, // -4 + (-1) = -5
-    {7,  OP_SUB, "0x1111111",     "0xffffffffffffffff",                                                 0x11, 0x7f, 0x12, ERROR_NONE}, // 17 - (−1) = 18
+    // input string too long 
+    {1,  OP_ADD, "0b01001010",    "0b110101", 0x0,  0x1,  0x1,  ERROR_NONE},  // 0 + 1 = 1
+    /* TODO: check other cases */
     
-    // pos/neg overflow
-    
-    // error cases
+    // problem cases
     {12, OP_SUB, "",    "0b1",  0, 1, 0, ERROR_OP_0_MALFORMED},
-    {12, OP_SUB, "0b1", "0",    1, 0, 0, ERROR_OP_1_MALFORMED},
-    {12, OP_SUB, "123", "0b1",  0, 1, 0, ERROR_OP_0_MALFORMED},
-    {12, OP_SUB, "010", "110",  0, 0, 0, ERROR_OP_0_MALFORMED},
-    {12, OP_SUB, "0x1", "0g33", 1, 0, 0, ERROR_OP_1_MALFORMED}
+    /* TODO: check other problem cases */
     
     /*
-     * TODO: Add your own test cases here! The test cases above are just examples.
+     * TODO: Add your own test cases here! The test cases above are just examples. They will not be graded.
      *
-     * Hint: make sure to test all possible error cases!
+     * Hint: make sure to test all possible scenarios, including arithmetic overflows, malformed strings, bit widths, etc.
      */
 };
 
-/* Run a single test case. Returns true if the test case passed, false otherwise. */
+/* 
+ * Runs a single test case. Returns true if the test case passed, 
+ * false otherwise. 
+ */
 bool run_pa1_test_case(struct pa1_test_case tc) 
 {
     // sanity-check the test case
@@ -171,6 +156,9 @@ bool run_pa1_test_case(struct pa1_test_case tc)
     return true;
 }
 
+/*
+ * Runs all test cases and reports the results
+ */
 int main(int argc, char **argv)
 {
     // run each test case and report any failed test cases

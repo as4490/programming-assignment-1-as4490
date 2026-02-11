@@ -8,10 +8,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define ANSI_COLOR_RED     "\x1b[31m"
-#define ANSI_COLOR_GREEN   "\x1b[32m"
-#define ANSI_COLOR_RESET   "\x1b[0m"
-
 /*
  * Supported operations (currently just ADD and SUB)
  */
@@ -37,19 +33,14 @@ struct parse_result
 /******************************************************************************
  * Provided Functions: 
  *     Consult these as examples for how to work with the data
+ *     See pa1.c for function descriptions and examples
  ******************************************************************************/
-// /**
-//  * Accepts: a single ASCII character, which encodes one hexadecimal digit from
-//  * one of the addends.
-//  *
-//  * Returns: TRUE or FALSE: whether or not that character encodes a valid
-//  * hexdigit (0-9, a-f, A-F) 
-//  */
 bool is_hexdigit(char c);
 
 /******************************************************************************
  * Your Assignment:
  *     Implement the following functions in pa1.c
+ *     See pa1.c for function descriptions and examples
  ******************************************************************************/
 bool is_valid_digit(char c, uint32_t base);
 uint64_t digit_to_int(char c);
