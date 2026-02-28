@@ -51,7 +51,15 @@ bool is_hexdigit(char c)
  */
 bool is_valid_digit(char c, uint32_t base)
 {
-    // TODO: implement me
+    if (base == 2) {
+        return (c >= '0' && c <= '1' ); 
+    } else if (base == 4) {
+        return (c >= '0' && c <= '3' );
+    } else if (base == 8) {
+        return (c >= '0' && c <= '7' );
+    } else if (base == 16) {
+        return (c >= '0' && c <= '9' ) || (c >= 'a' && c <= 'f' ) || (c >= 'A' && c <= 'F' );
+    }
     return false;
 }
 
@@ -68,7 +76,14 @@ bool is_valid_digit(char c, uint32_t base)
  */
 uint64_t digit_to_int(char c)
 {
-    // TODO: implement me
+    if (c >= '0' && c <= '9') {
+        return (c - '0');
+    } else if (c >= 'A' && c <= 'F') {
+        return (c - 'A' + 10);
+    } else if (c >= 'a' && c <= 'f') {
+        return (c - 'a' + 10);
+    }
+
     return 0;
 }
 
@@ -83,7 +98,15 @@ uint64_t digit_to_int(char c)
  */
 uint32_t get_num_bits_per_digit(uint32_t base)
 {
-    // TODO: implement me
+    if (base == 2) {
+        return 1;
+    } else if (base == 4) {
+        return 2;
+    } else if (base == 8) {
+        return 3;
+    } else if (base == 16) {
+        return 4;
+    }
     return 0;
 }
 
@@ -98,8 +121,14 @@ uint32_t get_num_bits_per_digit(uint32_t base)
  */
 uint64_t get_max_representable_2C_value(uint32_t bit_width)
 {
-    // TODO: implement me
-    return 0;
+    uint64_t total = 1;
+    uint64_t multiplier = bit_width - 1;
+    while (multiplier > 0) {
+        total = total * 2;
+        multiplier = multiplier - 1;
+    }
+    
+    return (total - 1);
 }
 
 /**
@@ -113,8 +142,14 @@ uint64_t get_max_representable_2C_value(uint32_t bit_width)
  */
 uint64_t get_min_representable_2C_value(uint32_t bit_width)
 {
-    // TODO: implement me
-    return 0;
+    uint64_t total = 1;
+    uint64_t multiplier = bit_width - 1;
+    while (multiplier > 0) {
+        total = total * 2;
+        multiplier = multiplier - 1;
+    }
+    
+    return (total);
 }
 
 
