@@ -142,14 +142,14 @@ uint64_t get_max_representable_2C_value(uint32_t bit_width)
  */
 uint64_t get_min_representable_2C_value(uint32_t bit_width)
 {
-    uint64_t total = 1;
+    int64_t total = 1;
     uint64_t multiplier = bit_width - 1;
     while (multiplier > 0) {
         total = total * 2;
         multiplier = multiplier - 1;
     }
     
-    return (total);
+    return (-total);
 }
 
 
