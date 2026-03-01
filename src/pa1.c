@@ -51,13 +51,17 @@ bool is_hexdigit(char c)
  */
 bool is_valid_digit(char c, uint32_t base)
 {
-    if (base == 2) {
+    if (base == 2) 
+    {
         return (c >= '0' && c <= '1' ); 
-    } else if (base == 4) {
+    } 
+    else if (base == 4) {
         return (c >= '0' && c <= '3' );
-    } else if (base == 8) {
+    } 
+    else if (base == 8) {
         return (c >= '0' && c <= '7' );
-    } else if (base == 16) {
+    } 
+    else if (base == 16) {
         return (c >= '0' && c <= '9' ) || (c >= 'a' && c <= 'f' ) || (c >= 'A' && c <= 'F' );
     }
     return false;
@@ -76,11 +80,14 @@ bool is_valid_digit(char c, uint32_t base)
  */
 uint64_t digit_to_int(char c)
 {
-    if (c >= '0' && c <= '9') {
+    if (c >= '0' && c <= '9') 
+    {
         return (c - '0');
-    } else if (c >= 'A' && c <= 'F') {
+    } 
+    else if (c >= 'A' && c <= 'F') {
         return (c - 'A' + 10);
-    } else if (c >= 'a' && c <= 'f') {
+    } 
+    else if (c >= 'a' && c <= 'f') {
         return (c - 'a' + 10);
     }
 
@@ -98,13 +105,17 @@ uint64_t digit_to_int(char c)
  */
 uint32_t get_num_bits_per_digit(uint32_t base)
 {
-    if (base == 2) {
+    if (base == 2) 
+    {
         return 1;
-    } else if (base == 4) {
+    } 
+    else if (base == 4) {
         return 2;
-    } else if (base == 8) {
+    } 
+    else if (base == 8) {
         return 3;
-    } else if (base == 16) {
+    } 
+    else if (base == 16) {
         return 4;
     }
     return 0;
@@ -123,7 +134,8 @@ uint64_t get_max_representable_2C_value(uint32_t bit_width)
 {
     uint64_t total = 1;
     uint64_t multiplier = bit_width - 1;
-    while (multiplier > 0) {
+    while (multiplier > 0) 
+    {
         total = total * 2;
         multiplier = multiplier - 1;
     }
@@ -142,14 +154,15 @@ uint64_t get_max_representable_2C_value(uint32_t bit_width)
  */
 uint64_t get_min_representable_2C_value(uint32_t bit_width)
 {
-    int64_t total = 1;
+    uint16_t total = 1;
     uint64_t multiplier = bit_width - 1;
-    while (multiplier > 0) {
+    while (multiplier > 0) 
+    {
         total = total * 2;
         multiplier = multiplier - 1;
     }
     
-    return (-total);
+    return (total);
 }
 
 
@@ -178,16 +191,64 @@ uint64_t get_min_representable_2C_value(uint32_t bit_width)
  */
 struct parse_result parse_operand(uint32_t bit_width, const char operand[], int operand_len)
 {
+    if (operand_len < 3) 
+    {
+        return (struct parse_result){0, true};
+    }
+    if (operand[0] != 0) 
+    {
+        return (struct parse_result){0, true};
+    }
+
+    uint32_t thebase = 0;
+
+    if (operand[1] == 'b' || operand[1] == 'B') 
+    {
+        (thebase = 2);
+    } 
+    else if (operand[1] == 'q' || operand[1] == 'Q') {
+        (thebase = 4);
+    } 
+    else if (operand[1] == 'o' || operand[1] == 'O') {
+        (thebase = 8);
+    } 
+    else if (operand[1] == 'x' || operand[1] == 'X') {
+        (thebase = 16);
+    } 
+    else {
+        return (struct parse_result){0, true};
+    }
+
+
+    uint64_t v = 0;
+
     // TODO: check for a malformed input string
-    int num_digits = 0;
+    int num_digits = operand_len - 2;
 
     // TODO: extract the digits from the string
     for(int digit_idx = 0; digit_idx < num_digits; digit_idx++)
     {
-        // TODO: check and parse the digit
+        char c = operand [digit_idx + 2];
+            if (!is_valid_digit(c, thebase)) 
+            {
+                return (struct parse_result){0, true};
+            }
+        uint64_t digit_value = digit_to_int(c);
+        v = v * thebase + digit_value;
+    }
+    if (bit_width < 64) 
+    {
+        uint64_t m = 0;
+        for (uint32_t i = 0; i < bit_width; i++) 
+        {
+            m = m * 2 + 1;
+        }
+        v = v & m;
+
     }
 
-    return (struct parse_result){.value = 0, .is_malformed = true};
+    return (struct parse_result){v, false};
+
 }
 
 
@@ -209,9 +270,60 @@ struct parse_result parse_operand(uint32_t bit_width, const char operand[], int 
  */
 uint64_t perform_operation(uint32_t bit_width, enum operation_code operation, uint64_t operand_0, uint64_t operand_1)
 {
-    // TODO: perform the relevant operation
-    uint64_t result = 0;
+    uint64_t  bit = 1;
+    for (uint32_t i = 1; i < bit_width; i = i + 1) 
+    {
+        bit = bit * 2;
+    }
+    uint64_t twidth = bit * 2;
+    int64_t x;
+    int64_t y;
+    if (operand_0 & bit) 
+    {
+        x = (int64_t)operand_0 - (int64_t)twidth;
+    } 
+    else 
+    {
+        x = (int64_t)operand_0;
+
+    }
+    if (operand_1 & bit) 
+    {
+        y = (int64_t)operand_1 - (int64_t)twidth;
+    } 
+    else 
+    {
+        y = (int64_t)operand_1;
+    }
+
     
+    // TODO: perform the relevant operation
+    int64_t result = 0;
+    if (operation == OP_ADD) {
+        result = x + y;
+    }
+    else if (operation == OP_SUB) {
+        result = x - y;
+    }
+
+    int64_t max =  (int64_t)(bit - 1);
+    int64_t min = -(int64_t)bit;
     // TODO: return the result clamped to the representable bit_width values
-    return result;
+    if (result > max) 
+    {
+        result = max;
+    } 
+    else if (result < min) {
+        result = min;
+    }
+    uint64_t final = 0;
+    if (result < 0) 
+    {
+        final = (uint64_t)(result + twidth);
+    }
+    else 
+    {
+        final = (uint64_t)result;
+    }
+    return final;
 }
