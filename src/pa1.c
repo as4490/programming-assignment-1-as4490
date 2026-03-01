@@ -191,11 +191,11 @@ uint64_t get_min_representable_2C_value(uint32_t bit_width)
  */
 struct parse_result parse_operand(uint32_t bit_width, const char operand[], int operand_len)
 {
-    if (operand_len < 3) 
+    if (operand_len <= 2) 
     {
         return (struct parse_result){0, true};
     }
-    if (operand[0] != 0) 
+    if (operand[0] != '0') 
     {
         return (struct parse_result){0, true};
     }
@@ -276,29 +276,39 @@ uint64_t perform_operation(uint32_t bit_width, enum operation_code operation, ui
         bit = bit * 2;
     }
     uint64_t twidth = bit * 2;
+ 
     int64_t x;
     int64_t y;
-    if (operand_0 & bit) 
-    {
-        x = (int64_t)operand_0 - (int64_t)twidth;
-    } 
-    else 
+
+    if (bit_width == 64) 
     {
         x = (int64_t)operand_0;
-
-    }
-    if (operand_1 & bit) 
-    {
-        y = (int64_t)operand_1 - (int64_t)twidth;
-    } 
-    else 
-    {
         y = (int64_t)operand_1;
+    }
+    else {
+        if (operand_0 & bit) 
+        {
+            x = (int64_t)operand_0 - (int64_t)twidth;
+        } 
+        else 
+        {
+            x = (int64_t)operand_0;
+
+        }
+        if (operand_1 & bit) 
+        {
+            y = (int64_t)operand_1 - (int64_t)twidth;
+        } 
+        else 
+        {
+            y = (int64_t)operand_1;
+        }
     }
 
     
     // TODO: perform the relevant operation
     int64_t result = 0;
+    
     if (operation == OP_ADD) {
         result = x + y;
     }
@@ -324,6 +334,11 @@ uint64_t perform_operation(uint32_t bit_width, enum operation_code operation, ui
     else 
     {
         final = (uint64_t)result;
+    }
+    if (bit_width < 64) 
+    {
+       final = final << (64 - bit_width);
+       final = final >> (64 - bit_width);
     }
     return final;
 }
